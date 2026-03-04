@@ -1,0 +1,1708 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create Your Map &middot; LangSLAM</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <nav class="nav"><a class="nav-logo" href="index.html">LangSLAM</a><div class="nav-links"><a href="index.html">Overview</a><a href="examples.html">Example Maps</a><a class="active" href="create.html">Create Your Map</a><a href="results.html">LLM Results</a></div></nav>
+
+      <header class="page-hero">
+        <h1>Create Your Map</h1>
+        <p class="lead">
+          Build a custom MiniGrid environment: set the grid size, carve open
+          space, place objects, then draw the agent path.
+        </p>
+        <p class="note">
+          To run the builder, start the local server:
+          <code>python site/server.py</code>
+        </p>
+      </header>
+
+      <!-- ===== INTERACTIVE BUILDER ===== -->
+      <section class="section">
+        <div class="builder-card">
+
+          <!-- Step 1 -->
+          <div class="builder-step">
+            <h3 class="step-label"><span class="step-num">1</span> Map Size</h3>
+            <div class="step-row">
+              <div class="form-field compact">
+                <label for="builderWidth">Width</label>
+                <input id="builderWidth" type="number" min="3" max="30" value="10" />
+              </div>
+              <div class="form-field compact">
+                <label for="builderHeight">Height</label>
+                <input id="builderHeight" type="number" min="3" max="30" value="10" />
+              </div>
+              <div class="form-field compact">
+                <label for="builderView">View Size</label>
+                <input id="builderView" type="number" min="3" max="9" value="5" />
+              </div>
+              <label class="checkbox">
+                <input id="builderBorder" type="checkbox" /> Border walls
+              </label>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="builder-step">
+            <h3 class="step-label"><span class="step-num">2</span> Paint &amp; Place Objects</h3>
+            <div class="tool-row" id="toolRow">
+              <button class="tool tool-empty" data-tool="empty">Empty</button>
+              <button class="tool tool-wall active" data-tool="wall">Wall</button>
+              <button class="tool tool-agent" data-tool="agent">Agent</button>
+              <button class="tool tool-path" data-tool="path">Path</button>
+              <button class="tool tool-obs" data-tool="obs">Obs</button>
+              <span class="tool-sep"></span>
+              <button class="tool tool-flag" data-tool="flag">Flag</button>
+              <button class="tool tool-box" data-tool="box">Box</button>
+              <button class="tool tool-door" data-tool="door">Door</button>
+              <button class="tool tool-trashcan" data-tool="trashcan">Trash</button>
+              <button class="tool tool-lamp" data-tool="lamp">Lamp</button>
+              <span class="tool-sep"></span>
+              <button class="tool tool-window" data-tool="window">Window</button>
+              <button class="tool tool-table" data-tool="table">Table</button>
+              <button class="tool tool-carpet" data-tool="carpet">Carpet</button>
+              <span class="tool-sep"></span>
+              <button class="tool tool-backpack" data-tool="backpack">Pack</button>
+              <button class="tool tool-chair" data-tool="chair">Chair</button>
+              <button class="tool tool-fridge" data-tool="fridge">Fridge</button>
+              <button class="tool tool-cat" data-tool="cat">Cat</button>
+              <span class="tool-sep"></span>
+              <button class="tool tool-sofa" data-tool="sofa">Sofa</button>
+              <button class="tool tool-shelf" data-tool="shelf">Shelf</button>
+              <button class="tool tool-dog" data-tool="dog">Dog</button>
+              <button class="tool tool-shoppingcart" data-tool="shoppingcart">Cart</button>
+            </div>
+            <div class="tool-options" id="toolOptions">
+              <div class="form-field compact" id="optColor" style="display:none">
+                <label for="builderColor">Color</label>
+                <select id="builderColor">
+                  <option value="red">red</option>
+                  <option value="green">green</option>
+                  <option value="blue">blue</option>
+                  <option value="yellow">yellow</option>
+                  <option value="purple">purple</option>
+                  <option value="grey">grey</option>
+                  <option value="orange">orange</option>
+                </select>
+              </div>
+              <div class="form-field compact" id="optDoorState" style="display:none">
+                <label for="builderDoorState">Door State</label>
+                <select id="builderDoorState">
+                  <option value="closed">closed</option>
+                  <option value="open">open</option>
+                  <option value="locked">locked</option>
+                </select>
+              </div>
+              <div class="form-field compact" id="optAgentDir" style="display:none">
+                <label for="builderDir">Direction</label>
+                <select id="builderDir">
+                  <option value="0">East</option>
+                  <option value="1">South</option>
+                  <option value="2">West</option>
+                  <option value="3">North</option>
+                </select>
+              </div>
+              <div class="form-field compact" id="optObsLookDir" style="display:none">
+                <label for="obsLookDir">Look Direction</label>
+                <select id="obsLookDir">
+                  <option value="forward">Forward</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                  <option value="backward">Backward</option>
+                </select>
+              </div>
+              <div class="form-field compact" id="optObjDir" style="display:none">
+                <label for="objDir">Facing</label>
+                <select id="objDir">
+                  <option value="0">East</option>
+                  <option value="1">South</option>
+                  <option value="2">West</option>
+                  <option value="3">North</option>
+                </select>
+              </div>
+            </div>
+            <p class="step-hint" id="toolHint">Click or drag to place walls.</p>
+          </div>
+
+          <!-- Grid + Inventory wrapper -->
+          <div class="grid-inventory-row">
+            <div class="builder-grid" id="builderGrid"></div>
+            <div class="inventory-panel" id="inventoryPanel">
+              <div class="inventory-header">Placed Objects</div>
+              <ul class="inventory-list" id="inventoryList"></ul>
+            </div>
+          </div>
+
+          <!-- Observation info panel (visible objects in view) -->
+          <div class="obs-info-panel" id="obsInfoPanel" style="display:none">
+            <strong id="obsInfoTitle">View Area Preview</strong>
+            <span id="obsInfoContent"></span>
+          </div>
+
+          <!-- Quick actions -->
+          <div class="builder-actions">
+            <button class="btn ghost sm" type="button" id="fillWallsBtn">Fill Walls</button>
+            <button class="btn ghost sm" type="button" id="clearWallsBtn">Clear All</button>
+            <button class="btn ghost sm" type="button" id="clearPathBtn">Clear Path</button>
+            <button class="btn ghost sm" type="button" id="clearObsBtn">Clear Obs</button>
+            <span class="spacer"></span>
+            <button class="btn ghost" type="button" id="exportJsonBtn">Download JSON</button>
+            <button class="btn" type="button" id="runBuilderBtn">Run Builder</button>
+          </div>
+          <p id="builderStatus" class="note" style="display:none;color:#dc2626;white-space:pre-line;"></p>
+
+          <!-- Observation points management panel -->
+          <div class="obs-panel" id="obsPanel" style="display:none">
+            <div class="obs-panel-header">
+              <span>Observation Points</span>
+              <div class="summary-mode-toggle">
+                <span>Action summary:</span>
+                <label><input type="radio" name="summaryMode" value="precise" checked /> Precise</label>
+                <label><input type="radio" name="summaryMode" value="fuzzy" /> Fuzzy</label>
+              </div>
+              <div class="summary-mode-toggle" style="margin-top:4px">
+                <span>Observation style:</span>
+                <label><input type="radio" name="obsStyle" value="abstract" checked /> Abstract</label>
+                <label><input type="radio" name="obsStyle" value="explicit" /> Explicit</label>
+              </div>
+            </div>
+            <div class="obs-panel-body">
+              <ul class="obs-list" id="obsList"></ul>
+            </div>
+          </div>
+
+          <!-- Noise & output (collapsible) -->
+          <details class="settings-panel">
+            <summary>Noise &amp; Output Settings</summary>
+            <div class="settings-body">
+              <div class="step-row">
+                <div class="form-field compact">
+                  <label for="pJump">p_jump</label>
+                  <input id="pJump" type="number" step="0.01" min="0" max="1" value="0" />
+                </div>
+                <div class="form-field compact">
+                  <label for="pFail">p_fail</label>
+                  <input id="pFail" type="number" step="0.01" min="0" max="1" value="0" />
+                </div>
+                <div class="form-field compact">
+                  <label for="muD">mu_d</label>
+                  <input id="muD" type="number" step="0.01" min="0" max="1" value="0" />
+                </div>
+                <div class="form-field compact">
+                  <label for="muS">mu_s</label>
+                  <input id="muS" type="number" step="0.01" min="0" max="1" value="0" />
+                </div>
+                <label class="checkbox">
+                  <input id="blackout" type="checkbox" /> Blackout
+                </label>
+              </div>
+              <div class="step-row" style="margin-top:10px">
+                <div class="form-field compact" style="flex:1">
+                  <label for="outDir">Output Directory</label>
+                  <input id="outDir" type="text" value="mapdata/custom_runs" style="width:100%;min-width:0" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- JSON preview (collapsible) -->
+          <details class="settings-panel">
+            <summary>JSON Payload</summary>
+            <div class="settings-body">
+              <div class="prompt-box"><pre id="builderJson"></pre></div>
+            </div>
+          </details>
+
+        </div>
+      </section>
+
+      <!-- ===== CORRECT ANSWER + PROMPT ===== -->
+      <section class="section">
+        <div class="detail-block">
+          <h3>Correct Answer</h3>
+          <p id="resultAnswer" class="answer-text"></p>
+        </div>
+        <div class="detail-block" id="promptBlock" style="display:none">
+          <h3>Prompt</h3>
+          <div class="prompt-box"><pre id="resultPrompt"></pre></div>
+        </div>
+      </section>
+
+      <!-- ===== PARAMETRIC GENERATOR (Advanced) ===== -->
+      <section class="section">
+        <details class="panel">
+          <summary>Parametric Generator (Advanced)</summary>
+          <div class="panel-body">
+            <form id="mapForm" class="form-grid">
+              <div class="form-field">
+                <label for="mapType">Map Type</label>
+                <select id="mapType">
+                  <option value="nowall">No Corridor (FlagsTightRoom)</option>
+                  <option value="corridor">Carved Corridor (CarvedPathRoom)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="length">Room Length</label>
+                <input id="length" type="number" min="5" max="30" value="10" />
+              </div>
+              <div class="form-field">
+                <label for="viewSize">Agent View Size</label>
+                <input id="viewSize" type="number" min="3" max="9" value="5" />
+              </div>
+              <div class="form-field">
+                <label for="episodes">Episodes</label>
+                <input id="episodes" type="number" min="1" max="50" value="1" />
+              </div>
+              <div class="form-field">
+                <label for="flags">Flags</label>
+                <input id="flags" type="number" min="0" max="30" value="6" />
+              </div>
+              <div class="form-field">
+                <label for="movable">Moving Objects</label>
+                <input id="movable" type="number" min="0" max="10" value="1" />
+              </div>
+            </form>
+
+            <details class="panel" open>
+              <summary>Corridor Width Settings (CarvedPathRoom)</summary>
+              <div class="panel-body form-grid" id="corridorSettings">
+                <div class="form-field">
+                  <label for="segBand">seg_band</label>
+                  <input id="segBand" type="number" min="1" max="5" value="1" />
+                </div>
+                <div class="form-field">
+                  <label for="segLeft">seg_prob_left</label>
+                  <input id="segLeft" type="number" step="0.1" min="0" max="1" value="0.2" />
+                </div>
+                <div class="form-field">
+                  <label for="segRight">seg_prob_right</label>
+                  <input id="segRight" type="number" step="0.1" min="0" max="1" value="0.2" />
+                </div>
+                <div class="form-field">
+                  <label for="segTrim">seg_end_trim</label>
+                  <input id="segTrim" type="number" min="0" max="3" value="1" />
+                </div>
+                <div class="form-field">
+                  <label for="segSkip">seg_skip_prob</label>
+                  <input id="segSkip" type="number" step="0.1" min="0" max="1" value="0" />
+                </div>
+                <div class="form-field">
+                  <label class="checkbox">
+                    <input id="postFillDisable" type="checkbox" checked />
+                    Disable post-fill (narrower corridor)
+                  </label>
+                </div>
+              </div>
+            </details>
+
+            <div class="form-actions">
+              <button class="btn" type="button" id="generateBtn">Generate Command</button>
+              <button class="btn ghost" type="button" id="copyBtn">Copy Command</button>
+              <button class="btn" type="button" id="runBtn">Run Locally</button>
+            </div>
+
+            <div class="detail-block" style="margin-top:16px">
+              <h4>Run Locally</h4>
+              <div class="prompt-box"><pre id="commandOutput"></pre></div>
+              <p class="note">Run this command in your terminal from the Minigrid folder.</p>
+            </div>
+            <div class="detail-block">
+              <h4>Expected Outputs</h4>
+              <ul class="output-list" id="outputList"></ul>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <script>
+        const byId = (id) => document.getElementById(id);
+        const mapType = byId('mapType');
+        const corridorSettings = byId('corridorSettings');
+        const commandOutput = byId('commandOutput');
+        const outputList = byId('outputList');
+        const resultAnswer = byId('resultAnswer');
+        const resultPrompt = byId('resultPrompt');
+        const builderGrid = byId('builderGrid');
+        const builderJson = byId('builderJson');
+        const builderWidth = byId('builderWidth');
+        const builderHeight = byId('builderHeight');
+        const builderView = byId('builderView');
+        const builderBorder = byId('builderBorder');
+        const builderColor = byId('builderColor');
+        const builderDoorState = byId('builderDoorState');
+        const builderDir = byId('builderDir');
+        const toolRow = byId('toolRow');
+        const toolHint = byId('toolHint');
+
+        /* ---- Parametric generator (unchanged) ---- */
+
+        function updateVisibility() {
+          const corridor = mapType.value === 'corridor';
+          corridorSettings.closest('details').open = corridor;
+          corridorSettings.closest('details').style.opacity = corridor ? '1' : '0.4';
+        }
+
+        function buildPayload() {
+          const corridor = mapType.value === 'corridor';
+          const length = Number(byId('length').value || 10);
+          const view = Number(byId('viewSize').value || 5);
+          const episodes = Number(byId('episodes').value || 1);
+          const flags = Number(byId('flags').value || 0);
+          const movable = Number(byId('movable').value || 0);
+          const outDir = (byId('outDir').value || 'mapdata/custom_runs').trim();
+
+          return {
+            mapType: corridor ? 'corridor' : 'nowall',
+            length,
+            viewSize: view,
+            episodes,
+            flags,
+            movable,
+            outDir,
+            pJump: byId('pJump').value || 0,
+            pFail: byId('pFail').value || 0,
+            muD: byId('muD').value || 0,
+            muS: byId('muS').value || 0,
+            blackout: byId('blackout').checked,
+            segBand: byId('segBand').value,
+            segLeft: byId('segLeft').value,
+            segRight: byId('segRight').value,
+            segTrim: byId('segTrim').value,
+            segSkip: byId('segSkip').value,
+            postFillDisable: byId('postFillDisable').checked,
+          };
+        }
+
+        function buildCommand() {
+          const payload = buildPayload();
+          const corridor = payload.mapType === 'corridor';
+          const envName = corridor ? 'MiniGrid-CarvedPathRoom-v0' : 'MiniGrid-FlagsTightRoom-v0';
+          const promptEnv = envName;
+          const length = payload.length;
+          const view = payload.viewSize;
+          const episodes = payload.episodes;
+          const flags = payload.flags;
+          const movable = payload.movable;
+          const outDir = payload.outDir;
+
+          const parts = [
+            'python -m map_main.make_episodes',
+            `--env_name ${envName}`,
+            `--prompt_env_names ${promptEnv}`,
+            `--num_episodes ${episodes}`,
+            `--length ${length}`,
+            `--agent_view_size ${view}`,
+            `--flags ${flags}`,
+            '--noise_log',
+            `--p_jump ${payload.pJump}`,
+            `--p_fail ${payload.pFail}`,
+            `--mu_d ${payload.muD}`,
+            `--mu_s ${payload.muS}`,
+            `--movable_goals ${movable}`,
+            `--out_dir ${outDir}`,
+          ];
+
+          if (payload.blackout) parts.push('--blackout');
+
+          if (corridor) {
+            parts.push(`--seg_band ${payload.segBand}`);
+            parts.push(`--seg_prob_left ${payload.segLeft}`);
+            parts.push(`--seg_prob_right ${payload.segRight}`);
+            parts.push(`--seg_end_trim ${payload.segTrim}`);
+            parts.push(`--seg_skip_prob ${payload.segSkip}`);
+            if (payload.postFillDisable) parts.push('--post_fill_disable');
+          }
+
+          const cmd = `cd Minigrid\n${parts.join(' ')}`;
+          commandOutput.textContent = cmd;
+
+          const safe = promptEnv.replace(/\//g, '-');
+          const autoDir = `${safe}-L${length}-V${view}-E${episodes}-F${flags}`;
+          const baseDir = `${outDir}/${autoDir}`;
+          const gifPath = corridor
+            ? `${baseDir}/ep_00000_main_trace.gif`
+            : `${baseDir}/flags/ep_00000_flags_trace.gif`;
+          const yamlPath = corridor
+            ? `${baseDir}/ep_00000_main_prompt.yaml`
+            : `${baseDir}/flags/ep_00000_flags_prompt.yaml`;
+          const manifestPath = `${baseDir}/manifest_prompt.json`;
+
+          outputList.innerHTML = `
+            <li><strong>GIF</strong>: ${gifPath}</li>
+            <li><strong>Prompt + Answer</strong>: ${yamlPath}</li>
+            <li><strong>Manifest</strong>: ${manifestPath}</li>
+          `;
+        }
+
+        function applyResult(data) {
+          if (data.prompt) {
+            resultPrompt.textContent = data.prompt;
+            byId('promptBlock').style.display = '';
+          }
+        }
+
+        async function runLocally() {
+          const payload = buildPayload();
+          try {
+            if (window.location.protocol === 'file:') {
+              throw new Error('Open via http://127.0.0.1:8000/create.html (run: python site/server.py).');
+            }
+            const res = await fetch('/api/generate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const text = await res.text();
+            let data = {};
+            if (text) {
+              try { data = JSON.parse(text); }
+              catch (err) { throw new Error('Server returned non-JSON. Use: python site/server.py'); }
+            }
+            if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+            applyResult(data);
+          } catch (err) {
+            console.error('runLocally error:', err);
+          }
+        }
+
+        function copyCommand() {
+          navigator.clipboard.writeText(commandOutput.textContent);
+        }
+
+        /* ---- Interactive builder ---- */
+
+        const COLOR_MAP = {
+          red: '#ef4444', green: '#22c55e', blue: '#3b82f6',
+          yellow: '#f59e0b', purple: '#a855f7', grey: '#9ca3af', orange: '#f97316',
+        };
+
+        const OBJ_ICONS = {
+          flag: '🚩', box: '📦', door: '🚪', trashcan: '🗑️', lamp: '💡',
+          window: '🪟', table: '🪑', carpet: '🟫',
+          backpack: '🎒', chair: '💺', fridge: '🧊', cat: '🐱',
+          sofa: '🛋️', shelf: '📚', dog: '🐕', shoppingcart: '🛒',
+        };
+
+        const SMALL_NO_DIR = ['flag','box','door','trashcan','lamp'];
+        const LARGE_NO_DIR = ['window','table','carpet'];
+        const SMALL_WITH_DIR = ['backpack','chair','fridge','cat'];
+        const LARGE_WITH_DIR = ['sofa','shelf','dog','shoppingcart'];
+        const LARGE_TYPES = [...LARGE_NO_DIR, ...LARGE_WITH_DIR];
+        const ORIENTED_TYPES = [...SMALL_WITH_DIR, ...LARGE_WITH_DIR];
+        const ALL_OBJECT_TYPES = [...SMALL_NO_DIR, ...LARGE_NO_DIR, ...SMALL_WITH_DIR, ...LARGE_WITH_DIR];
+
+        const TOOL_HINTS = {
+          empty:  'Click or drag to carve empty space.',
+          wall:   'Click or drag to place walls.',
+          agent:  'Click a cell to set the agent start.',
+          path:   'Click and drag across cells to draw the path.',
+          obs:    'Click a path cell to toggle an observation point.',
+          flag:   'Click to place a flag.',
+          box:    'Click to place a box.',
+          door:   'Click to place a door.',
+          trashcan: 'Click to place a trash can.',
+          lamp:   'Click to place a lamp.',
+          window: 'Drag a rectangle to place a window.',
+          table:  'Drag a rectangle to place a table.',
+          carpet: 'Drag a rectangle to place a carpet.',
+          backpack: 'Click to place a backpack (oriented).',
+          chair:  'Click to place a chair (oriented).',
+          fridge: 'Click to place a fridge (oriented).',
+          cat:    'Click to place a cat (oriented).',
+          sofa:   'Drag a rectangle to place a sofa (oriented).',
+          shelf:  'Drag a rectangle to place a shelf (oriented).',
+          dog:    'Drag a rectangle to place a dog (oriented).',
+          shoppingcart: 'Drag a rectangle to place a shopping cart (oriented).',
+        };
+
+        const DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
+        const DIR_NAMES = ['East','South','West','North'];
+        const LOOK_OFFSETS = { forward: 0, right: 1, backward: 2, left: 3 };
+
+        const builderState = {
+          width: Number(builderWidth.value || 10),
+          height: Number(builderHeight.value || 10),
+          walls: new Set(),
+          objects: new Map(),
+          furniture: [],
+          agent: { x: 0, y: 0, dir: Number(builderDir.value || 0) },
+          path: [],
+          observationPoints: [],
+          actionSummaryMode: 'precise',
+          observationStyle: 'abstract',
+        };
+
+        let currentTool = 'empty';
+        let isDrawing = false;
+        let cellEls = [];
+        let furnDragStart = null;
+        let furnDragEnd = null;
+        let hoveredObsIdx = -1;
+
+        function cellKey(x, y) { return `${x},${y}`; }
+        function parseKey(key) { const [a, b] = key.split(','); return [Number(a), Number(b)]; }
+
+        function computeCellSize() {
+          const maxWidth = (builderGrid.parentElement
+            ? builderGrid.parentElement.clientWidth : 800) - 28;
+          const w = builderState.width;
+          const gap = 3;
+          let size = 36;
+          const fitWidth = Math.floor((maxWidth - (w - 1) * gap) / w);
+          size = Math.min(size, fitWidth);
+          return Math.max(size, 16);
+        }
+
+        function rebuildGrid() {
+          builderState.width  = Number(builderWidth.value || 10);
+          builderState.height = Number(builderHeight.value || 10);
+
+          const cellSize = computeCellSize();
+          builderGrid.innerHTML = '';
+          builderGrid.style.setProperty('--cell-size', cellSize + 'px');
+          builderGrid.style.gridTemplateColumns = `repeat(${builderState.width}, ${cellSize}px)`;
+          builderGrid.style.gridTemplateRows    = `repeat(${builderState.height}, ${cellSize}px)`;
+
+          cellEls = [];
+          for (let y = 0; y < builderState.height; y++) {
+            const row = [];
+            for (let x = 0; x < builderState.width; x++) {
+              const cell = document.createElement('div');
+              cell.className = 'cell';
+              cell.dataset.x = x;
+              cell.dataset.y = y;
+              builderGrid.appendChild(cell);
+              row.push(cell);
+            }
+            cellEls.push(row);
+          }
+
+          builderState.walls     = new Set();
+          builderState.objects   = new Map();
+          builderState.furniture = [];
+          builderState.path      = [];
+          builderState.observationPoints = [];
+          builderState.agent     = { x: 0, y: 0, dir: Number(builderDir.value || 0) };
+
+          setTool('wall');
+          renderObsList();
+          renderGrid();
+        }
+
+        function setTool(tool) {
+          currentTool = tool;
+          toolRow.querySelectorAll('.tool').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.tool === tool);
+          });
+
+          const isObj = ALL_OBJECT_TYPES.includes(tool);
+          byId('optColor').style.display     = isObj ? '' : 'none';
+          byId('optDoorState').style.display  = tool === 'door' ? '' : 'none';
+          byId('optAgentDir').style.display   = tool === 'agent' ? '' : 'none';
+          byId('optObsLookDir').style.display = tool === 'obs' ? '' : 'none';
+          byId('optObjDir').style.display     = ORIENTED_TYPES.includes(tool) ? '' : 'none';
+
+          toolHint.textContent = TOOL_HINTS[tool] || '';
+          builderGrid.dataset.tool = tool;
+        }
+
+        function clearPath()  { builderState.path = []; builderState.observationPoints = []; renderObsList(); renderGrid(); }
+        function clearObs()  { builderState.observationPoints = []; renderObsList(); renderGrid(); }
+        function fillWalls() {
+          builderState.walls = new Set();
+          builderState.furniture = [];
+          for (let y = 0; y < builderState.height; y++)
+            for (let x = 0; x < builderState.width; x++)
+              builderState.walls.add(cellKey(x, y));
+          renderGrid();
+        }
+        function clearWalls() {
+          builderState.walls = new Set();
+          builderState.furniture = [];
+          renderGrid();
+        }
+
+        function setAgent(x, y) {
+          builderState.agent = { x, y, dir: Number(builderDir.value || 0) };
+          builderState.walls.delete(cellKey(x, y));
+          builderState.objects.delete(cellKey(x, y));
+          renderGrid();
+        }
+
+        function setObject(x, y, type) {
+          const key = cellKey(x, y);
+          if (type === 'empty') {
+            builderState.objects.delete(key);
+            builderState.walls.delete(key);
+            builderState.furniture = builderState.furniture.filter(f =>
+              !(x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h));
+            renderGrid();
+            return;
+          }
+          if (type === 'wall') {
+            builderState.walls.add(key);
+            builderState.objects.delete(key);
+            if (builderState.agent.x === x && builderState.agent.y === y)
+              builderState.agent = { x: 0, y: 0, dir: builderState.agent.dir };
+            renderGrid();
+            return;
+          }
+          builderState.walls.delete(key);
+          const objData = { type, color: builderColor.value };
+          if (type === 'door') objData.state = builderDoorState.value;
+          if (ORIENTED_TYPES.includes(type)) objData.dir = Number(byId('objDir').value || 0);
+          builderState.objects.set(key, objData);
+          renderGrid();
+        }
+
+        function addPathCell(x, y) {
+          const key = cellKey(x, y);
+          const last = builderState.path.length
+            ? builderState.path[builderState.path.length - 1] : null;
+          if (last && last.key === key) return;
+
+          if (!last) {
+            builderState.path.push({ key, x, y });
+            renderGrid();
+            return;
+          }
+
+          const dx = x - last.x;
+          const dy = y - last.y;
+          if (Math.abs(dx) + Math.abs(dy) === 1) {
+            builderState.path.push({ key, x, y });
+            renderGrid();
+            return;
+          }
+
+          let cx = last.x, cy = last.y;
+          const stepX = dx === 0 ? 0 : dx > 0 ? 1 : -1;
+          const stepY = dy === 0 ? 0 : dy > 0 ? 1 : -1;
+          while (cx !== x || cy !== y) {
+            if (cx !== x) cx += stepX;
+            else if (cy !== y) cy += stepY;
+            const nk = cellKey(cx, cy);
+            if (!builderState.path.find((p) => p.key === nk))
+              builderState.path.push({ key: nk, x: cx, y: cy });
+          }
+          renderGrid();
+        }
+
+        function placeFurniture(type, start, end) {
+          const x1 = Math.min(start.x, end.x);
+          const y1 = Math.min(start.y, end.y);
+          const x2 = Math.max(start.x, end.x);
+          const y2 = Math.max(start.y, end.y);
+          const w = x2 - x1 + 1;
+          const h = y2 - y1 + 1;
+
+          builderState.furniture = builderState.furniture.filter(f =>
+            !(f.x < x1 + w && f.x + f.w > x1 && f.y < y1 + h && f.y + f.h > y1));
+
+          for (let fy = y1; fy <= y2; fy++)
+            for (let fx = x1; fx <= x2; fx++) {
+              builderState.walls.delete(cellKey(fx, fy));
+              builderState.objects.delete(cellKey(fx, fy));
+            }
+
+          const furnData = { type, x: x1, y: y1, w, h, color: builderColor.value };
+          if (ORIENTED_TYPES.includes(type)) furnData.dir = Number(byId('objDir').value || 0);
+          builderState.furniture.push(furnData);
+          renderGrid();
+        }
+
+        function renderFurniturePreview() {
+          builderGrid.querySelectorAll('.furn-preview').forEach(
+            c => c.classList.remove('furn-preview'));
+          if (!furnDragStart || !furnDragEnd) return;
+          const x1 = Math.min(furnDragStart.x, furnDragEnd.x);
+          const y1 = Math.min(furnDragStart.y, furnDragEnd.y);
+          const x2 = Math.max(furnDragStart.x, furnDragEnd.x);
+          const y2 = Math.max(furnDragStart.y, furnDragEnd.y);
+          for (let fy = y1; fy <= y2; fy++)
+            for (let fx = x1; fx <= x2; fx++)
+              if (fy < builderState.height && fx < builderState.width)
+                cellEls[fy][fx].classList.add('furn-preview');
+        }
+
+        function buildFurnitureMap() {
+          const m = new Map();
+          for (const f of builderState.furniture)
+            for (let fy = f.y; fy < f.y + f.h; fy++)
+              for (let fx = f.x; fx < f.x + f.w; fx++)
+                m.set(cellKey(fx, fy), f);
+          return m;
+        }
+
+        function computePathDirections() {
+          const path = builderState.path;
+          if (!path.length) return [];
+          const dirs = new Array(path.length);
+          let curDir = builderState.agent.dir;
+          dirs[0] = curDir;
+          for (let i = 1; i < path.length; i++) {
+            const dx = path[i].x - path[i - 1].x;
+            const dy = path[i].y - path[i - 1].y;
+            for (let d = 0; d < 4; d++) {
+              if (DIRS[d][0] === dx && DIRS[d][1] === dy) { curDir = d; break; }
+            }
+            dirs[i] = curDir;
+          }
+          return dirs;
+        }
+
+        function getViewRect(x, y, absDir) {
+          const vs = Number(builderView.value || 5);
+          const half = (vs - 1) / 2;
+          let x1, y1, x2, y2;
+          if (absDir === 0)      { x1 = x;          y1 = y - half; x2 = x + vs - 1; y2 = y + half; }
+          else if (absDir === 1) { x1 = x - half;   y1 = y;        x2 = x + half;    y2 = y + vs - 1; }
+          else if (absDir === 2) { x1 = x - vs + 1; y1 = y - half; x2 = x;           y2 = y + half; }
+          else                   { x1 = x - half;   y1 = y - vs + 1; x2 = x + half;  y2 = y; }
+          return { x1: Math.floor(x1), y1: Math.floor(y1), x2: Math.floor(x2), y2: Math.floor(y2) };
+        }
+
+        const FWD_VEC = [[1,0],[0,1],[-1,0],[0,-1]];
+        const RIGHT_VEC = [[0,1],[-1,0],[0,-1],[1,0]];
+
+        function castRaysPreview(ax, ay, absDir) {
+          const furnMap = buildFurnitureMap();
+          const fwd = FWD_VEC[absDir];
+          const right = RIGHT_VEC[absDir];
+          const hits = [];
+          const maxD = Math.max(builderState.width, builderState.height) + 2;
+          for (let offset = -3; offset <= 3; offset++) {
+            const sx = ax + right[0] * offset;
+            const sy = ay + right[1] * offset;
+            for (let d = 1; d < maxD; d++) {
+              const cx = sx + fwd[0] * d;
+              const cy = sy + fwd[1] * d;
+              if (cx < 0 || cy < 0 || cx >= builderState.width || cy >= builderState.height) {
+                hits.push({ offset, depth: d, x: cx, y: cy, type: 'boundary' });
+                break;
+              }
+              const key = cellKey(cx, cy);
+              if (builderState.walls.has(key)) {
+                hits.push({ offset, depth: d, x: cx, y: cy, type: 'wall' });
+                break;
+              }
+              const obj = builderState.objects.get(key);
+              if (obj) {
+                hits.push({ offset, depth: d, x: cx, y: cy, type: 'obj', data: obj });
+                break;
+              }
+              const f = furnMap.get(key);
+              if (f) {
+                hits.push({ offset, depth: d, x: cx, y: cy, type: 'furn', data: f });
+                break;
+              }
+            }
+          }
+          return hits;
+        }
+
+        function generateObservationText(ax, ay, absDir) {
+          const style = builderState.observationStyle || 'abstract';
+          const hits = castRaysPreview(ax, ay, absDir);
+          const hitMap = {};
+          for (const h of hits) hitMap[h.offset] = h;
+
+          const furnMap = buildFurnitureMap();
+          function furnCellCount(f) { return f.w * f.h; }
+          function objId(h) {
+            if (h.type === 'furn') return 'furn_' + h.data.x + '_' + h.data.y;
+            if (h.type === 'obj') return 'obj_' + h.x + '_' + h.y;
+            return null;
+          }
+          function objName(h) {
+            if (h.type === 'obj') return ((h.data.color || '') + ' ' + (h.data.type || '')).trim();
+            if (h.type === 'furn') return ((h.data.color || '') + ' ' + (h.data.type || '')).trim();
+            return '';
+          }
+          function isLarge(h) {
+            if (h.type === 'furn') return true;
+            if (h.type === 'obj') return LARGE_TYPES.includes(h.data.type);
+            return false;
+          }
+          function totalCells(h) {
+            if (h.type === 'furn') return furnCellCount(h.data);
+            return 1;
+          }
+          function objOrientation(h) {
+            if (h.type === 'furn' && ORIENTED_TYPES.includes(h.data.type) && h.data.dir !== undefined) return h.data.dir;
+            if (h.type === 'obj' && ORIENTED_TYPES.includes(h.data.type) && h.data.dir !== undefined) return h.data.dir;
+            return null;
+          }
+          function visibleSide(agentDir, objOrient) {
+            if (objOrient === null) return '';
+            const diff = (agentDir - objOrient + 4) % 4;
+            if (diff === 2) return 'front';
+            if (diff === 0) return 'back';
+            return 'side';
+          }
+          function distTier(d) {
+            if (d === 1) return 'adjacent';
+            if (d <= 5) return 'near';
+            return 'far';
+          }
+          function tierArticle(t) { return t[0] === 'a' ? 'an' : 'a'; }
+
+          function getObjCells(h) {
+            if (h.type === 'furn') {
+              const cells = [];
+              for (let dx = 0; dx < h.data.w; dx++)
+                for (let dy = 0; dy < h.data.h; dy++)
+                  cells.push([h.data.x + dx, h.data.y + dy]);
+              return cells;
+            }
+            return [[h.x, h.y]];
+          }
+
+          function computeFaceOffsets(h) {
+            const cells = getObjCells(h);
+            if (!cells.length) return [];
+            const fwd = FWD_VEC[absDir];
+            const right = RIGHT_VEC[absDir];
+            const local = cells.map(([cx, cy]) => {
+              const ddx = cx - ax, ddy = cy - ay;
+              const depth = ddx * fwd[0] + ddy * fwd[1];
+              const offset = ddx * right[0] + ddy * right[1];
+              return { offset, depth };
+            });
+            const minDepth = Math.min(...local.map(c => c.depth));
+            return local.filter(c => c.depth === minDepth)
+                        .map(c => c.offset)
+                        .sort((a, b) => a - b);
+          }
+
+          // --- Explicit / Coordinate mode ---
+          if (style === 'explicit') {
+            const FOV = [-3, -2, -1, 0, 1, 2, 3];
+            const fmtOff = v => v > 0 ? '+' + v : String(v);
+            const cols = [];
+            for (const offset of FOV) {
+              const h = hitMap[offset];
+              const cl = fmtOff(offset);
+              if (!h) { cols.push(`col ${cl}: empty`); continue; }
+              const dx = offset, dy = h.depth;
+              if (h.type === 'wall' || h.type === 'boundary') {
+                cols.push(`col ${cl}: wall at (${dx},${dy})`);
+              } else if (h.type === 'obj' || h.type === 'furn') {
+                const face = visibleSide(absDir, objOrientation(h));
+                const tag = face ? `(${face})` : '';
+                const name = objName(h);
+                cols.push(`col ${cl}: ${name}${tag} at (${dx},${dy})`);
+              } else {
+                cols.push(`col ${cl}: empty`);
+              }
+            }
+            const spanNotes = [];
+            const seenSpan = new Set();
+            const sortedHits = [...hits].sort((a, b) => a.offset - b.offset);
+            for (const h of sortedHits) {
+              const oid = objId(h);
+              if (oid && !seenSpan.has(oid)) {
+                seenSpan.add(oid);
+                const ohits = hits.filter(hh => objId(hh) === oid);
+                if (ohits.length > 1) {
+                  const offs = ohits.map(hh => hh.offset).sort((a, b) => a - b);
+                  spanNotes.push(`${objName(h)} spans columns ${fmtOff(offs[0])}..${fmtOff(offs[offs.length - 1])}`);
+                }
+              }
+            }
+            let result = `Silhouette (left to right): [${cols.join(', ')}].`;
+            if (spanNotes.length) result += ' ' + spanNotes.join('. ') + '.';
+            return result;
+          }
+
+          // --- Abstract / Fuzzy mode ---
+          const allVisibleCells = {};
+          for (const h of hits) {
+            const oid = objId(h);
+            if (oid) {
+              if (!allVisibleCells[oid]) allVisibleCells[oid] = new Set();
+              allVisibleCells[oid].add(h.x + ',' + h.y);
+            }
+          }
+          const fullyVisible = new Set();
+          for (const h of hits) {
+            const oid = objId(h);
+            if (!oid) continue;
+            const vis = allVisibleCells[oid];
+            const tot = totalCells(h);
+            if (vis && vis.size >= tot) fullyVisible.add(oid);
+          }
+
+          const globalObjHits = {};
+          for (const h of hits) {
+            const oid = objId(h);
+            if (oid) {
+              if (!globalObjHits[oid]) globalObjHits[oid] = [];
+              globalObjHits[oid].push(h);
+            }
+          }
+          const describedGlobally = new Set();
+
+          function isSideWall(label, sHits) {
+            if (!label.includes('Left') && !label.includes('Right')) return false;
+            if (sHits.length < 2) return false;
+            if (!sHits.every(h => (h.type === 'wall' || h.type === 'boundary') && h.depth <= 2)) return false;
+            const right = RIGHT_VEC[absDir];
+            for (const h of sHits) {
+              const sx = ax + right[0] * h.offset;
+              const sy = ay + right[1] * h.offset;
+              const inBounds = sx >= 0 && sy >= 0 && sx < builderState.width && sy < builderState.height;
+              if (inBounds && !builderState.walls.has(cellKey(sx, sy))) return false;
+            }
+            return true;
+          }
+          function describeSector(label, offsets) {
+            const sectorHits = offsets.map(o => hitMap[o]).filter(Boolean);
+            if (!sectorHits.length) return label + ' is clear.';
+            const allWall = sectorHits.every(h => h.type === 'wall' || h.type === 'boundary');
+            if (allWall) {
+              const tier = distTier(Math.min(...sectorHits.map(h => h.depth)));
+              if (isSideWall(label, sectorHits)) {
+                const side = label.includes('Left') ? 'left' : 'right';
+                return `${label}: a continuous wall runs along your ${side} side (${tier}).`;
+              }
+              return `${label}: you can only see the wall at the far end of the room (${tier}).`;
+            }
+            const parts = [];
+            const described = new Set();
+            const sorted = [...sectorHits].sort((a, b) => a.offset - b.offset);
+            for (const h of sorted) {
+              if (h.type === 'wall' || h.type === 'boundary') {
+                const tier = distTier(h.depth);
+                parts.push(`${tierArticle(tier)} ${tier} wall`);
+                continue;
+              }
+              const oid = objId(h);
+              if (!oid || described.has(oid)) continue;
+              if (describedGlobally.has(oid)) continue;
+              const allHitsForObj = globalObjHits[oid] || sorted.filter(hh => objId(hh) === oid);
+              const span = allHitsForObj.length;
+              const tier = distTier(Math.min(...allHitsForObj.map(hh => hh.depth)));
+              const side = visibleSide(absDir, objOrientation(h));
+              const isFull = fullyVisible.has(oid);
+              const name = objName(h);
+              if (isLarge(h)) {
+                const faceOffs = computeFaceOffsets(h);
+                const faceWidth = faceOffs.length;
+                const visOffs = new Set(allHitsForObj.map(hh => hh.offset));
+                const faceVisible = faceOffs.filter(o => visOffs.has(o)).length;
+
+                if (faceVisible >= faceWidth) {
+                  const sp = 'spanning ' + span + ' column' + (span !== 1 ? 's' : '');
+                  parts.push(side
+                    ? `the ${side} of ${name}, ${sp}, ${tier}`
+                    : `one side of ${name}, ${sp}, ${tier}`);
+                } else {
+                  const vis = span + ' column' + (span !== 1 ? 's' : '') + ' visible';
+                  const missing = faceOffs.filter(o => !visOffs.has(o));
+                  const blockedByNames = [];
+                  let outOfFov = false;
+                  for (const mo of missing) {
+                    if (mo < -3 || mo > 3) {
+                      outOfFov = true;
+                    } else if (hitMap[mo]) {
+                      const blocker = hitMap[mo];
+                      if ((blocker.type === 'obj' || blocker.type === 'furn') && objId(blocker) !== oid) {
+                        const bn = objName(blocker);
+                        if (!blockedByNames.includes(bn)) blockedByNames.push(bn);
+                      } else {
+                        outOfFov = true;
+                      }
+                    } else {
+                      outOfFov = true;
+                    }
+                  }
+                  let tail;
+                  if (blockedByNames.length && !outOfFov)
+                    tail = `the rest is blocked by ${blockedByNames.join(' and ')} in front of it`;
+                  else if (blockedByNames.length && outOfFov)
+                    tail = `the rest is partially blocked by ${blockedByNames.join(' and ')} and partially out of view`;
+                  else
+                    tail = 'the rest is out of view';
+                  parts.push(side
+                    ? `the ${side} of ${name}, ${vis}, ${tier}, ${tail}`
+                    : `one side of ${name}, ${vis}, ${tier}, ${tail}`);
+                }
+              } else {
+                const suffix = side ? ` (${side})` : '';
+                parts.push(`${name}${suffix}, ${tier}`);
+              }
+              described.add(oid);
+              describedGlobally.add(oid);
+            }
+            if (!parts.length) return label + ' is clear.';
+            const objTiers = [];
+            const seenDepth = new Set();
+            for (const h of sorted) {
+              const oid = objId(h);
+              if (oid && !seenDepth.has(oid) && described.has(oid)) {
+                seenDepth.add(oid);
+                objTiers.push({ name: objName(h), depth: h.depth, tier: distTier(h.depth) });
+              }
+            }
+            const extras = [];
+            if (objTiers.length >= 2) {
+              objTiers.sort((a, b) => a.depth - b.depth);
+              if (objTiers[0].tier !== objTiers[objTiers.length - 1].tier)
+                extras.push(`${objTiers[0].name} is closer than ${objTiers[objTiers.length - 1].name}.`);
+            }
+            const objsInOrder = [];
+            const seenAdj = new Set();
+            for (const h of sorted) {
+              const oid = objId(h);
+              if (oid && !seenAdj.has(oid) && described.has(oid)) {
+                seenAdj.add(oid);
+                objsInOrder.push({ offset: h.offset, name: objName(h) });
+              }
+            }
+            for (let i = 0; i < objsInOrder.length - 1; i++) {
+              if (Math.abs(objsInOrder[i + 1].offset - objsInOrder[i].offset) <= 2)
+                extras.push(`${objsInOrder[i + 1].name} is to the right of ${objsInOrder[i].name} and touching ${objsInOrder[i].name}.`);
+            }
+            const body = parts.join('; ');
+            return extras.length ? `${label}: ${body}. ${extras.join(' ')}` : `${label}: ${body}.`;
+          }
+
+          const sectors = [
+            describeSector('Left side', [-3, -2]),
+            describeSector('Front', [-1, 0, 1]),
+            describeSector('Right side', [2, 3]),
+          ];
+
+          // Global left-to-right and near-to-far orderings
+          const seenGlobal = new Set();
+          const lrOrder = [];
+          const nfOrder = [];
+          const allSorted = [...hits].sort((a, b) => a.offset - b.offset);
+          for (const h of allSorted) {
+            const oid = objId(h);
+            if (oid && !seenGlobal.has(oid)) {
+              seenGlobal.add(oid);
+              lrOrder.push({ offset: h.offset, name: objName(h), depth: h.depth });
+              nfOrder.push({ depth: h.depth, name: objName(h) });
+            }
+          }
+          if (lrOrder.length >= 2) {
+            const lrNames = lrOrder.map(o => o.name);
+            sectors.push(`From left to right: ${lrNames.join(', ')}.`);
+            nfOrder.sort((a, b) => a.depth - b.depth);
+            const nfNames = nfOrder.map(o => o.name);
+            if (nfNames.join(',') !== lrNames.join(',')) {
+              sectors.push(`From near to far: ${nfNames.join(', ')}.`);
+            }
+          }
+
+          return sectors.join(' ');
+        }
+
+        function highlightRayCells(ax, ay, absDir) {
+          const fwd = FWD_VEC[absDir];
+          const right = RIGHT_VEC[absDir];
+          const maxD = Math.max(builderState.width, builderState.height) + 2;
+          const furnMap = buildFurnitureMap();
+          const fovArea = [];
+          const hitCells = [];
+          for (let offset = -3; offset <= 3; offset++) {
+            const sx = ax + right[0] * offset;
+            const sy = ay + right[1] * offset;
+            for (let d = 1; d < maxD; d++) {
+              const cx = sx + fwd[0] * d;
+              const cy = sy + fwd[1] * d;
+              if (cx < 0 || cy < 0 || cx >= builderState.width || cy >= builderState.height) break;
+              const key = cellKey(cx, cy);
+              const isWall = builderState.walls.has(key);
+              const isObj = builderState.objects.has(key);
+              const isFurn = furnMap.has(key);
+              const isHit = isWall || isObj || isFurn;
+              fovArea.push({ x: cx, y: cy });
+              if (isHit) {
+                hitCells.push({ x: cx, y: cy });
+                break;
+              }
+            }
+          }
+          return { fovArea, hitCells };
+        }
+
+        function toggleObsPoint(x, y) {
+          const pathIdx = builderState.path.findIndex(p => p.x === x && p.y === y);
+          if (pathIdx < 0) return;
+          const existing = builderState.observationPoints.findIndex(op => op.pathIndex === pathIdx);
+          if (existing >= 0) {
+            builderState.observationPoints.splice(existing, 1);
+          } else {
+            const lookDir = byId('obsLookDir').value || 'forward';
+            builderState.observationPoints.push({ pathIndex: pathIdx, lookDir });
+            builderState.observationPoints.sort((a, b) => a.pathIndex - b.pathIndex);
+          }
+          renderObsList();
+          renderGrid();
+        }
+
+        function renderObsList() {
+          const panel = byId('obsPanel');
+          const list = byId('obsList');
+          if (!builderState.observationPoints.length) {
+            panel.style.display = 'none';
+            return;
+          }
+          panel.style.display = '';
+          const pathDirs = computePathDirections();
+          list.innerHTML = builderState.observationPoints.map((op, idx) => {
+            const p = builderState.path[op.pathIndex];
+            const travelDir = pathDirs[op.pathIndex] !== undefined ? DIR_NAMES[pathDirs[op.pathIndex]] : '?';
+            return `<li class="obs-entry" data-idx="${idx}">
+              <span class="obs-entry-label">Obs ${idx + 1}</span>
+              <span class="obs-entry-pos">step ${op.pathIndex} (${p ? p.x + ',' + p.y : '?'}) heading ${travelDir}</span>
+              <select class="obs-dir-select" data-idx="${idx}">
+                <option value="forward"${op.lookDir === 'forward' ? ' selected' : ''}>Forward</option>
+                <option value="left"${op.lookDir === 'left' ? ' selected' : ''}>Left</option>
+                <option value="right"${op.lookDir === 'right' ? ' selected' : ''}>Right</option>
+                <option value="backward"${op.lookDir === 'backward' ? ' selected' : ''}>Backward</option>
+              </select>
+              <button class="obs-entry-del" data-idx="${idx}">&times;</button>
+            </li>`;
+          }).join('');
+          updateBuilderJson();
+        }
+
+        function clearViewHighlight() {
+          builderGrid.querySelectorAll('.fov-area').forEach(c => c.classList.remove('fov-area'));
+          builderGrid.querySelectorAll('.view-highlight').forEach(c => c.classList.remove('view-highlight'));
+        }
+
+        function applyViewHighlight(ax, ay, absDir) {
+          const { fovArea, hitCells } = highlightRayCells(ax, ay, absDir);
+          for (const c of fovArea) {
+            if (cellEls[c.y] && cellEls[c.y][c.x]) cellEls[c.y][c.x].classList.add('fov-area');
+          }
+          for (const c of hitCells) {
+            if (cellEls[c.y] && cellEls[c.y][c.x]) cellEls[c.y][c.x].classList.add('view-highlight');
+          }
+        }
+
+        function showViewHighlight(obsIdx) {
+          clearViewHighlight();
+          const infoPanel = byId('obsInfoPanel');
+          if (obsIdx < 0 || obsIdx >= builderState.observationPoints.length) {
+            infoPanel.style.display = 'none';
+            return;
+          }
+          const op = builderState.observationPoints[obsIdx];
+          const p = builderState.path[op.pathIndex];
+          if (!p) return;
+          const pathDirs = computePathDirections();
+          const travelDir = pathDirs[op.pathIndex] !== undefined ? pathDirs[op.pathIndex] : 0;
+          const absLookDir = (travelDir + LOOK_OFFSETS[op.lookDir || 'forward']) % 4;
+          applyViewHighlight(p.x, p.y, absLookDir);
+          const obsText = generateObservationText(p.x, p.y, absLookDir);
+          infoPanel.style.display = '';
+          byId('obsInfoTitle').textContent = `Obs ${obsIdx + 1} (looking ${op.lookDir}, facing ${DIR_NAMES[absLookDir]}):`;
+          byId('obsInfoContent').textContent = obsText;
+        }
+
+        function updateBuilderJson() {
+          const walls = Array.from(builderState.walls).map(parseKey).map(([x, y]) => ({ x, y }));
+          const objects = Array.from(builderState.objects.entries()).map(([key, obj]) => {
+            const [x, y] = parseKey(key);
+            return { x, y, ...obj };
+          });
+          const furniture = builderState.furniture.map(f => {
+            const fd = { type: f.type, x: f.x, y: f.y, w: f.w, h: f.h, color: f.color || 'grey' };
+            if (f.dir !== undefined) fd.dir = f.dir;
+            return fd;
+          });
+          const path = builderState.path.map(({ x, y }) => ({ x, y }));
+          const obsPoints = builderState.observationPoints.map(op => ({
+            pathIndex: op.pathIndex, lookDir: op.lookDir,
+          }));
+          const summaryMode = document.querySelector('input[name="summaryMode"]:checked');
+          const payload = {
+            width: builderState.width,
+            height: builderState.height,
+            viewSize: Number(builderView.value || 5),
+            borderWalls: builderBorder.checked,
+            agent: builderState.agent,
+            walls, objects, furniture, path,
+            pJump: byId('pJump').value || 0,
+            pFail: byId('pFail').value || 0,
+            muD:   byId('muD').value || 0,
+            muS:   byId('muS').value || 0,
+            blackout: byId('blackout').checked,
+            outDir: (byId('outDir').value || 'mapdata/custom_runs').trim(),
+            observationPoints: obsPoints,
+            actionSummaryMode: summaryMode ? summaryMode.value : 'precise',
+            observationStyle: builderState.observationStyle,
+          };
+          builderJson.textContent = JSON.stringify(payload, null, 2);
+          return payload;
+        }
+
+        function renderGrid() {
+          const wallSet = builderState.walls;
+          const pathMap = new Map();
+          builderState.path.forEach((p, i) => pathMap.set(p.key, i));
+          const furnMap = buildFurnitureMap();
+
+          const obsPathIndices = new Map();
+          builderState.observationPoints.forEach((op, idx) => {
+            obsPathIndices.set(op.pathIndex, idx);
+          });
+
+          for (let y = 0; y < builderState.height; y++) {
+            for (let x = 0; x < builderState.width; x++) {
+              const cell = cellEls[y][x];
+              const key = cellKey(x, y);
+              const isWall   = wallSet.has(key);
+              const obj      = builderState.objects.get(key);
+              const furn     = furnMap.get(key);
+              const isAgent  = builderState.agent.x === x && builderState.agent.y === y;
+              const pathStep = pathMap.get(key);
+              const obsIdx   = pathStep !== undefined ? obsPathIndices.get(pathStep) : undefined;
+
+              cell.className = 'cell';
+              if (isWall)                cell.classList.add('wall');
+              if (pathStep !== undefined) cell.classList.add('path');
+              if (obsIdx !== undefined)  cell.classList.add('obs-point');
+              if (isAgent)               cell.classList.add('agent');
+              if (furn)                  cell.classList.add('furniture', `furn-${furn.type}`);
+              cell.innerHTML = '';
+
+              if (furn) {
+                if (furn.color && COLOR_MAP[furn.color]) {
+                  cell.style.setProperty('--furn-color', COLOR_MAP[furn.color]);
+                }
+                const icon = OBJ_ICONS[furn.type];
+                if (icon) {
+                  const ic = document.createElement('span');
+                  ic.className = 'cell-icon';
+                  ic.textContent = icon;
+                  if (furn.dir !== undefined) ic.style.transform = `rotate(${furn.dir * 90}deg)`;
+                  if (x === furn.x && y === furn.y) {
+                    ic.classList.add('cell-icon-origin');
+                  } else {
+                    ic.style.fontSize = '0.6em';
+                    ic.style.opacity = '0.4';
+                  }
+                  cell.appendChild(ic);
+                } else if (x === furn.x && y === furn.y) {
+                  const label = document.createElement('span');
+                  label.className = 'furn-label';
+                  label.textContent = furn.type;
+                  cell.appendChild(label);
+                }
+              }
+
+              if (obj) {
+                const icon = OBJ_ICONS[obj.type];
+                if (icon) {
+                  const ic = document.createElement('span');
+                  ic.className = 'cell-icon';
+                  ic.textContent = icon;
+                  if (obj.dir !== undefined) ic.style.transform = `rotate(${obj.dir * 90}deg)`;
+                  cell.appendChild(ic);
+                } else {
+                  const span = document.createElement('span');
+                  span.className = `obj obj-${obj.type}`;
+                  span.style.setProperty('--obj-color', COLOR_MAP[obj.color] || '#94a3b8');
+                  if (obj.type === 'door') span.dataset.state = obj.state || 'closed';
+                  cell.appendChild(span);
+                }
+              }
+
+              if (pathStep !== undefined) {
+                const num = document.createElement('span');
+                num.className = 'path-num';
+                num.textContent = pathStep + 1;
+                cell.appendChild(num);
+              }
+
+              if (obsIdx !== undefined) {
+                const marker = document.createElement('span');
+                marker.className = 'obs-marker';
+                marker.textContent = obsIdx + 1;
+                cell.appendChild(marker);
+              }
+
+              if (isAgent) {
+                const arrow = document.createElement('span');
+                arrow.className = 'agent-icon';
+                arrow.style.transform = `rotate(${builderState.agent.dir * 90}deg)`;
+                cell.appendChild(arrow);
+              }
+            }
+          }
+          updateBuilderJson();
+          renderInventory();
+        }
+
+        const DIR_LABELS = ['East', 'South', 'West', 'North'];
+        const COLOR_OPTIONS = Object.keys(COLOR_MAP);
+
+        function renderInventory() {
+          const list = byId('inventoryList');
+          list.innerHTML = '';
+
+          builderState.objects.forEach((obj, key) => {
+            const [ox, oy] = parseKey(key);
+            const li = document.createElement('li');
+            li.className = 'inv-item';
+            const icon = OBJ_ICONS[obj.type] || '';
+            const isOriented = ORIENTED_TYPES.includes(obj.type);
+
+            let html = `<span class="inv-icon">${icon}</span>`;
+            html += `<span class="inv-type">${obj.type}</span>`;
+            html += `<span class="inv-pos">(${ox},${oy})</span>`;
+            html += `<select class="inv-color" data-key="${key}">`;
+            COLOR_OPTIONS.forEach(c => {
+              html += `<option value="${c}"${c === obj.color ? ' selected' : ''}>${c}</option>`;
+            });
+            html += `</select>`;
+            if (isOriented) {
+              html += `<select class="inv-dir" data-key="${key}">`;
+              DIR_LABELS.forEach((d, i) => {
+                html += `<option value="${i}"${i === (obj.dir || 0) ? ' selected' : ''}>${d}</option>`;
+              });
+              html += `</select>`;
+            }
+            html += `<button class="inv-del" data-key="${key}" title="Delete">&times;</button>`;
+            li.innerHTML = html;
+            list.appendChild(li);
+          });
+
+          builderState.furniture.forEach((f, fIdx) => {
+            const li = document.createElement('li');
+            li.className = 'inv-item inv-furn';
+            const icon = OBJ_ICONS[f.type] || '';
+            const isOriented = ORIENTED_TYPES.includes(f.type);
+            const area = f.w * f.h;
+
+            let html = `<span class="inv-icon">${icon}</span>`;
+            html += `<span class="inv-type">${f.type}</span>`;
+            html += `<span class="inv-pos">(${f.x},${f.y}) ${f.w}x${f.h}</span>`;
+            html += `<select class="inv-color" data-fidx="${fIdx}">`;
+            COLOR_OPTIONS.forEach(c => {
+              html += `<option value="${c}"${c === f.color ? ' selected' : ''}>${c}</option>`;
+            });
+            html += `</select>`;
+            if (isOriented) {
+              html += `<select class="inv-dir" data-fidx="${fIdx}">`;
+              DIR_LABELS.forEach((d, i) => {
+                html += `<option value="${i}"${i === (f.dir || 0) ? ' selected' : ''}>${d}</option>`;
+              });
+              html += `</select>`;
+            }
+            html += `<button class="inv-del-furn" data-fidx="${fIdx}" title="Delete">&times;</button>`;
+            li.innerHTML = html;
+            list.appendChild(li);
+          });
+
+          if (!builderState.objects.size && !builderState.furniture.length) {
+            list.innerHTML = '<li class="inv-empty">No objects placed yet.</li>';
+          }
+
+          updateCorrectAnswer();
+        }
+
+        function updateCorrectAnswer() {
+          const DN = ['E', 'S', 'W', 'N'];
+          const parts = [];
+
+          const sortedObjs = Array.from(builderState.objects.entries()).sort((a, b) => {
+            const ta = a[1].type || '', tb = b[1].type || '';
+            if (ta !== tb) return ta.localeCompare(tb);
+            return a[0].localeCompare(b[0]);
+          });
+          for (const [key, obj] of sortedObjs) {
+            const [ox, oy] = parseKey(key);
+            const color = obj.color || '';
+            const type = obj.type || '';
+            if (ORIENTED_TYPES.includes(type) && obj.dir !== undefined) {
+              parts.push(`a ${color} ${type} at (${ox}, ${oy}) facing ${DN[obj.dir] || '?'}`);
+            } else {
+              parts.push(`a ${color} ${type} at (${ox}, ${oy})`);
+            }
+          }
+
+          const sortedFurn = [...builderState.furniture].sort((a, b) => {
+            if (a.type !== b.type) return a.type.localeCompare(b.type);
+            if (a.x !== b.x) return a.x - b.x;
+            return a.y - b.y;
+          });
+          for (const f of sortedFurn) {
+            const color = f.color || '';
+            const type = f.type || '';
+            const area = f.w * f.h;
+            const cxOpts = f.w % 2 === 0
+              ? [f.x + f.w / 2 - 1, f.x + f.w / 2]
+              : [f.x + Math.floor(f.w / 2)];
+            const cyOpts = f.h % 2 === 0
+              ? [f.y + f.h / 2 - 1, f.y + f.h / 2]
+              : [f.y + Math.floor(f.h / 2)];
+            const centers = [];
+            for (const cx of cxOpts)
+              for (const cy of cyOpts)
+                centers.push(`(${cx}, ${cy})`);
+            const centerStr = centers.join(' or ');
+            if (ORIENTED_TYPES.includes(type) && f.dir !== undefined) {
+              parts.push(`a ${color} ${type} centered at ${centerStr} ${area} cells facing ${DN[f.dir] || '?'}`);
+            } else {
+              parts.push(`a ${color} ${type} centered at ${centerStr} ${area} cells`);
+            }
+          }
+
+          resultAnswer.textContent = parts.length ? parts.join(', ') : 'No objects placed.';
+        }
+
+        byId('inventoryList').addEventListener('change', function(e) {
+          const el = e.target;
+          if (el.classList.contains('inv-color') && el.dataset.key) {
+            const obj = builderState.objects.get(el.dataset.key);
+            if (obj) { obj.color = el.value; renderGrid(); }
+          }
+          if (el.classList.contains('inv-dir') && el.dataset.key) {
+            const obj = builderState.objects.get(el.dataset.key);
+            if (obj) { obj.dir = Number(el.value); renderGrid(); }
+          }
+          if (el.classList.contains('inv-color') && el.dataset.fidx !== undefined) {
+            const f = builderState.furniture[Number(el.dataset.fidx)];
+            if (f) { f.color = el.value; renderGrid(); }
+          }
+          if (el.classList.contains('inv-dir') && el.dataset.fidx !== undefined) {
+            const f = builderState.furniture[Number(el.dataset.fidx)];
+            if (f) { f.dir = Number(el.value); renderGrid(); }
+          }
+        });
+
+        byId('inventoryList').addEventListener('click', function(e) {
+          const btn = e.target.closest('.inv-del');
+          if (btn && btn.dataset.key) {
+            builderState.objects.delete(btn.dataset.key);
+            renderGrid();
+            return;
+          }
+          const fbtn = e.target.closest('.inv-del-furn');
+          if (fbtn && fbtn.dataset.fidx !== undefined) {
+            builderState.furniture.splice(Number(fbtn.dataset.fidx), 1);
+            renderGrid();
+          }
+        });
+
+        function handleCellInteraction(target) {
+          const cell = target.closest('.cell');
+          if (!cell) return;
+          const x = Number(cell.dataset.x);
+          const y = Number(cell.dataset.y);
+
+          if (currentTool === 'obs')   { toggleObsPoint(x, y); return; }
+          if (currentTool === 'path')  { addPathCell(x, y); return; }
+          if (currentTool === 'agent') { setAgent(x, y);    return; }
+          setObject(x, y, currentTool);
+        }
+
+        async function runBuilder() {
+          const payload = updateBuilderJson();
+          const statusEl = byId('builderStatus');
+          try {
+            if (window.location.protocol === 'file:' || !window.location.hostname.match(/^(localhost|127\.0\.0\.1)$/))
+              throw new Error('Run Builder requires a local Python server.\nRun: cd Minigrid && python site/server.py\nThen open http://127.0.0.1:8000/create.html');
+            if (statusEl) { statusEl.textContent = 'Generating...'; statusEl.style.display = ''; }
+            const res = await fetch('/api/generate-grid', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const text = await res.text();
+            let data = {};
+            if (text) {
+              try { data = JSON.parse(text); }
+              catch (err) { throw new Error('Server returned non-JSON. Run: python site/server.py'); }
+            }
+            if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+            if (statusEl) statusEl.style.display = 'none';
+            applyResult(data);
+          } catch (err) {
+            console.error('runBuilder error:', err);
+            if (statusEl) {
+              statusEl.textContent = err.message;
+              statusEl.style.display = '';
+            } else {
+              alert(err.message);
+            }
+          }
+        }
+
+        /* ---- Event listeners ---- */
+
+        function cellFromEvent(e) {
+          const el = e.target.closest('.cell');
+          if (!el) return null;
+          return { x: Number(el.dataset.x), y: Number(el.dataset.y) };
+        }
+
+        builderGrid.addEventListener('pointerdown', (e) => {
+          isDrawing = true;
+          const c = cellFromEvent(e);
+          if (!c) return;
+
+          if (LARGE_TYPES.includes(currentTool)) {
+            furnDragStart = c;
+            furnDragEnd = c;
+            renderFurniturePreview();
+            return;
+          }
+          handleCellInteraction(e.target);
+        });
+
+        builderGrid.addEventListener('pointermove', (e) => {
+          if (!isDrawing) return;
+          const c = cellFromEvent(e);
+          if (!c) return;
+
+          if (furnDragStart) {
+            furnDragEnd = c;
+            renderFurniturePreview();
+            return;
+          }
+
+          if (!['wall', 'empty', 'path'].includes(currentTool)) return;
+          handleCellInteraction(e.target);
+        });
+
+        window.addEventListener('pointerup', () => {
+          if (furnDragStart && furnDragEnd) {
+            placeFurniture(currentTool, furnDragStart, furnDragEnd);
+            furnDragStart = null;
+            furnDragEnd = null;
+          }
+          isDrawing = false;
+        });
+
+        toolRow.addEventListener('click', (e) => {
+          const btn = e.target.closest('.tool');
+          if (btn) setTool(btn.dataset.tool);
+        });
+
+        builderWidth.addEventListener('change', rebuildGrid);
+        builderHeight.addEventListener('change', rebuildGrid);
+        builderDir.addEventListener('change', () => {
+          builderState.agent.dir = Number(builderDir.value || 0);
+          renderGrid();
+        });
+        builderColor.addEventListener('change', renderGrid);
+        builderDoorState.addEventListener('change', renderGrid);
+        builderView.addEventListener('change', updateBuilderJson);
+        builderBorder.addEventListener('change', updateBuilderJson);
+
+        byId('clearPathBtn').addEventListener('click', clearPath);
+        byId('clearObsBtn').addEventListener('click', clearObs);
+        byId('fillWallsBtn').addEventListener('click', fillWalls);
+        byId('clearWallsBtn').addEventListener('click', clearWalls);
+
+        byId('obsList').addEventListener('change', (e) => {
+          const sel = e.target.closest('.obs-dir-select');
+          if (!sel) return;
+          const idx = Number(sel.dataset.idx);
+          if (builderState.observationPoints[idx]) {
+            builderState.observationPoints[idx].lookDir = sel.value;
+            renderGrid();
+            showViewHighlight(idx);
+          }
+        });
+        byId('obsList').addEventListener('click', (e) => {
+          const del = e.target.closest('.obs-entry-del');
+          if (del) {
+            const idx = Number(del.dataset.idx);
+            builderState.observationPoints.splice(idx, 1);
+            renderObsList();
+            renderGrid();
+            return;
+          }
+          const entry = e.target.closest('.obs-entry');
+          if (entry) showViewHighlight(Number(entry.dataset.idx));
+        });
+        byId('obsList').addEventListener('mouseenter', (e) => {
+          const entry = e.target.closest('.obs-entry');
+          if (entry) showViewHighlight(Number(entry.dataset.idx));
+        }, true);
+        byId('obsList').addEventListener('mouseleave', (e) => {
+          const entry = e.target.closest('.obs-entry');
+          if (entry) showViewHighlight(-1);
+        }, true);
+
+        document.querySelectorAll('input[name="summaryMode"]').forEach(r => {
+          r.addEventListener('change', () => {
+            builderState.actionSummaryMode = r.value;
+            updateBuilderJson();
+          });
+        });
+
+        document.querySelectorAll('input[name="obsStyle"]').forEach(r => {
+          r.addEventListener('change', () => {
+            builderState.observationStyle = r.value;
+            renderGrid();
+            updateBuilderJson();
+          });
+        });
+
+        builderGrid.addEventListener('mousemove', (e) => {
+          if (currentTool !== 'obs') return;
+          const c = cellFromEvent(e);
+          if (!c) return;
+          const pathIdx = builderState.path.findIndex(p => p.x === c.x && p.y === c.y);
+          if (pathIdx < 0) { showViewHighlight(-1); return; }
+          const obsIdx = builderState.observationPoints.findIndex(op => op.pathIndex === pathIdx);
+          if (obsIdx >= 0) {
+            showViewHighlight(obsIdx);
+          } else {
+            clearViewHighlight();
+            const pathDirs = computePathDirections();
+            const travelDir = pathDirs[pathIdx] !== undefined ? pathDirs[pathIdx] : 0;
+            const lookDir = byId('obsLookDir').value || 'forward';
+            const absDir = (travelDir + LOOK_OFFSETS[lookDir]) % 4;
+            applyViewHighlight(c.x, c.y, absDir);
+            const obsText = generateObservationText(c.x, c.y, absDir);
+            const infoPanel = byId('obsInfoPanel');
+            infoPanel.style.display = '';
+            byId('obsInfoTitle').textContent = `Preview (looking ${lookDir}, facing ${DIR_NAMES[absDir]}):`;
+            byId('obsInfoContent').textContent = obsText;
+          }
+        });
+        builderGrid.addEventListener('mouseleave', () => {
+          if (currentTool === 'obs') showViewHighlight(-1);
+        });
+
+        byId('exportJsonBtn').addEventListener('click', () => {
+          const payload = updateBuilderJson();
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'custom_map.json'; a.click();
+          URL.revokeObjectURL(url);
+        });
+        byId('runBuilderBtn').addEventListener('click', runBuilder);
+
+        byId('generateBtn').addEventListener('click', buildCommand);
+        byId('copyBtn').addEventListener('click', copyCommand);
+        byId('runBtn').addEventListener('click', runLocally);
+        mapType.addEventListener('change', updateVisibility);
+
+        /* ---- Init ---- */
+        updateVisibility();
+        buildCommand();
+        rebuildGrid();
+      </script>
+    </main>
+  </body>
+</html>
